@@ -1,7 +1,9 @@
 <clickhouse>
   <max_server_memory_usage>650000000</max_server_memory_usage>
-  <max_thread_pool_size>100</max_thread_pool_size>
-  <background_pool_size>4</background_pool_size>
+  <max_thread_pool_size>1000</max_thread_pool_size>
+  <max_thread_pool_free_size>20</max_thread_pool_free_size>
+  <max_io_thread_pool_size>16</max_io_thread_pool_size>
+  <background_pool_size>16</background_pool_size>
   <background_schedule_pool_size>4</background_schedule_pool_size>
   <background_buffer_flush_schedule_pool_size>2</background_buffer_flush_schedule_pool_size>
   <background_message_broker_schedule_pool_size>2</background_message_broker_schedule_pool_size>

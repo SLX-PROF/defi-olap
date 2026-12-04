@@ -14,7 +14,7 @@ MAX_SLUGS = 5
 @router.get("/compare", response_model=CompareResponse)
 def compare_protocols(
     slugs: str = Query(..., description="Слаги через запятую (до 5)"),
-    metric: str = Query("tvl", regex="^(tvl|apr|volume|fees)$"),
+    metric: str = Query("tvl", pattern="^(tvl|apr|volume|fees)$"),
     start_date: date = Query(...),
     end_date: date = Query(...),
     user: TokenData = Depends(get_current_user),

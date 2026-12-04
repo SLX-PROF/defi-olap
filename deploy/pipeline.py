@@ -1,5 +1,6 @@
 """Small-VPS scheduler: real TVL only; no fabricated APR/volume/chain data."""
 import logging
+import math
 import os
 import time
 from datetime import datetime, timezone
@@ -12,6 +13,17 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger('pipeline')
 
 
+def normalize_history(points, key):
+    daily = {}
+    for point in sorted(points, key=lambda item: item['date']):
+        value = float(point['totalLiquidityUSD'])
+        if value < 0 or not math.isfinite(value):
+            raise ValueError('Invalid TVL')
+        day = datetime.fromtimestamp(point['date'], timezone.utc).date()
+        daily[day] = (day, key, 0, 1, value, 1, 1)
+    return list(daily.values())
+
+
 def run():
     ch = clickhouse_connect.get_client(
         host=os.environ['CLICKHOUSE_HOST'],
@@ -20,7 +32,10 @@ def run():
     )
     try:
         adapter = DefiLlamaAdapter()
-        protocols = sorted(adapter.fetch_protocols(), key=lambda p: p.get('tvl') or 0, reverse=True)
+        protocols = sorted(
+            (p for p in adapter.fetch_protocols() if p.get('category') != 'CEX' and p.get('slug') and (p.get('tvl') or 0) > 0),
+            key=lambda p: p.get('tvl') or 0, reverse=True,
+        )
         selected = protocols[:int(os.environ.get('MAX_PROTOCOLS', '10'))]
         existing = dict(ch.query('SELECT slug, protocol_key FROM dim_protocol FINAL').result_rows)
         used = {value: key for key, value in existing.items()}
@@ -36,13 +51,7 @@ def run():
                 points = payload['tvl']
                 if not points:
                     raise ValueError('Empty history')
-                rows = []
-                for point in points:
-                    value = float(point['totalLiquidityUSD'])
-                    if value < 0 or not __import__('math').isfinite(value):
-                        raise ValueError('Invalid TVL')
-                    day = datetime.fromtimestamp(point['date'], timezone.utc).date()
-                    rows.append((day, key, 0, 1, value, 1, 1))
+                rows = normalize_history(points, key)
                 ch.insert('dim_protocol', [(key, slug, protocol['name'], protocol.get('category') or 'Unknown', 1, datetime.now(timezone.utc).date())], column_names=['protocol_key','slug','name','category','is_active','first_seen'])
                 # This deployment has a single writer. Await deletion before replacement.
                 ch.command('ALTER TABLE fct_defi_metrics DELETE WHERE protocol_key = {pk:UInt32} AND metric_key = 1 SETTINGS mutations_sync=2', parameters={'pk': key})

@@ -1,0 +1,6 @@
+.git
+.tools
+**/.env
+**/secrets
+**/__pycache__
+data

@@ -12,15 +12,9 @@ Path('.env').write_text(''.join(f'{k}={v}\n' for k,v in values.items()))
 PY
 fi
 docker compose build --parallel=false
-docker compose up -d clickhouse postgres
+docker compose up -d --wait clickhouse postgres
+docker compose exec -T clickhouse bash -c 'clickhouse-client --password "$CLICKHOUSE_PASSWORD" --multiquery' < ../clickhouse/init/01_schema.sql
 docker compose up -d api
-docker compose exec -T api python - <<'PY'
-import os
-import psycopg2
-from api.deps import pwd_context
-from pathlib import Path
-# Password arrives over stdin from the caller below instead of the image.
-PY
 set -a
 source .env
 set +a

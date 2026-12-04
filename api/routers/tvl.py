@@ -14,7 +14,7 @@ def get_tvl(
     slug: str,
     start_date: date = Query(..., description="Начало периода (YYYY-MM-DD)"),
     end_date: date = Query(..., description="Конец периода (YYYY-MM-DD)"),
-    granularity: str = Query("day", regex="^(day|week|month)$"),
+    granularity: str = Query("day", pattern="^(day|week|month)$"),
     user: TokenData = Depends(get_current_user),
 ):
     started = time.time()

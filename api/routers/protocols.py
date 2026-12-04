@@ -18,11 +18,10 @@ def list_protocols(
     started = time.time()
     params = {"category": category, "chain": chain, "limit": limit}
     try:
-        ch = get_ch_client()
-
         if chain:
             from fastapi import HTTPException
             raise HTTPException(status_code=400, detail="Chain filtering is not available for aggregate TVL")
+        ch = get_ch_client()
         sql = "SELECT protocol_key, slug, name, category FROM dim_protocol FINAL WHERE is_active = 1"
         query_params = {}
         if category:
