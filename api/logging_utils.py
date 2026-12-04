@@ -2,7 +2,7 @@ import logging
 import os
 
 import psycopg2
-from schemas import TokenData
+from api.schemas import TokenData
 
 logger = logging.getLogger(__name__)
 

@@ -1,0 +1,8 @@
+import os
+
+SECRET_KEY = os.environ['SUPERSET_SECRET_KEY']
+SQLALCHEMY_DATABASE_URI = os.environ['SUPERSET_DATABASE_URI']
+WTF_CSRF_ENABLED = True
+TALISMAN_ENABLED = False  # Access is restricted to the private Tailscale network.
+ENABLE_PROXY_FIX = True
+SUPERSET_WEBSERVER_TIMEOUT = 120

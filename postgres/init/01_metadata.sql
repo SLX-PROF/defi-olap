@@ -24,11 +24,7 @@ CREATE TABLE IF NOT EXISTS query_log (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
--- Создаем первого администратора (пароль: admin123)
--- Пароль захэширован через bcrypt
-INSERT INTO api_users (username, hashed_password, role)
-VALUES ('admin', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewdBPj/RJjW5n3.S', 'admin')
-ON CONFLICT (username) DO NOTHING;
+-- Administrator is provisioned at deployment with a generated password.
 -- ============================================================
 -- Метаданные проекта DeFi OLAP (пользователи, роли, журнал запросов)
 -- Будет дополнено на Шаге 6

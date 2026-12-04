@@ -7,9 +7,9 @@ import psycopg2
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from passlib.context import CryptContext
-from schemas import TokenData
+from api.schemas import TokenData
 
-SECRET_KEY = os.getenv("JWT_SECRET", "super-secret-change-me")
+SECRET_KEY = os.environ["JWT_SECRET"]
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
 
@@ -56,6 +56,16 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> TokenData:
         role: str = payload.get("role")
         if username is None:
             raise credentials_exception
+        pg = get_pg_conn()
+        try:
+            with pg.cursor() as cursor:
+                cursor.execute("SELECT role FROM api_users WHERE username = %s AND is_active = TRUE", (username,))
+                active_user = cursor.fetchone()
+            if active_user is None:
+                raise credentials_exception
+            role = active_user[0]
+        finally:
+            pg.close()
         return TokenData(username=username, role=role)
     except jwt.PyJWTError:
         raise credentials_exception

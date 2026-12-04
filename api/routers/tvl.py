@@ -1,10 +1,10 @@
 import time
 from datetime import date
 
-from deps import get_ch_client, get_current_user
+from api.deps import get_ch_client, get_current_user
 from fastapi import APIRouter, Depends, HTTPException, Query
-from logging_utils import log_query
-from schemas import TokenData, TVLPoint, TVLResponse
+from api.logging_utils import log_query
+from api.schemas import TokenData, TVLPoint, TVLResponse
 
 router = APIRouter()
 
@@ -18,6 +18,8 @@ def get_tvl(
     user: TokenData = Depends(get_current_user),
 ):
     started = time.time()
+    if start_date > end_date or (end_date - start_date).days > 3660:
+        raise HTTPException(status_code=400, detail="Invalid date range (maximum 3660 days)")
     params = {
         "slug": slug,
         "start_date": str(start_date),
@@ -30,7 +32,7 @@ def get_tvl(
 
         # Получаем protocol_key по slug
         p = ch.query(
-            "SELECT protocol_key FROM dim_protocol WHERE slug = {slug:String} LIMIT 1",
+            "SELECT protocol_key FROM dim_protocol FINAL WHERE slug = {slug:String} LIMIT 1",
             parameters={"slug": slug},
         )
         if not p.result_rows:

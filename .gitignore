@@ -1,4 +1,7 @@
 # Python
+.tools/
+deploy/.env
+deploy/secrets/
 __pycache__/
 *.py[cod]
 .venv/

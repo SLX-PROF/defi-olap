@@ -1,0 +1,100 @@
+name: defi-olap
+x-log: &log
+  driver: json-file
+  options: {max-size: 10m, max-file: '3'}
+x-ch-env: &ch-env
+  CLICKHOUSE_HOST: clickhouse
+  CLICKHOUSE_PORT: '8123'
+  CLICKHOUSE_USER: default
+  CLICKHOUSE_PASSWORD: ${CH_PASSWORD:?required}
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.9
+    restart: unless-stopped
+    mem_limit: 800m
+    cpus: 1.5
+    environment:
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:?required}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: '1'
+    volumes:
+      - ch-data:/var/lib/clickhouse
+      - ../clickhouse/init/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./clickhouse.xml:/etc/clickhouse-server/config.d/resources.xml:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'clickhouse-client --password "$${CLICKHOUSE_PASSWORD}" --query "SELECT 1"']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+    logging: *log
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    mem_limit: 200m
+    environment:
+      POSTGRES_USER: defi
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?required}
+      POSTGRES_DB: defi_meta
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ../postgres/init/01_metadata.sql:/docker-entrypoint-initdb.d/01_metadata.sql:ro
+      - ./02_databases.sql:/docker-entrypoint-initdb.d/02_databases.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U defi -d defi_meta']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *log
+  api:
+    build: {context: .., dockerfile: deploy/Dockerfile.api}
+    restart: unless-stopped
+    mem_limit: 200m
+    ports: ['${BIND_IP:-127.0.0.1}:18000:8000']
+    environment:
+      <<: *ch-env
+      POSTGRES_HOST: postgres
+      POSTGRES_USER: defi
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?required}
+      POSTGRES_DB: defi_meta
+      JWT_SECRET: ${JWT_SECRET:?required}
+    depends_on:
+      clickhouse: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ['CMD', 'python', '-c', 'import urllib.request; urllib.request.urlopen("http://localhost:8000/health")']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    logging: *log
+  worker:
+    build: {context: .., dockerfile: deploy/Dockerfile.worker}
+    restart: unless-stopped
+    mem_limit: 400m
+    cpus: 1
+    environment:
+      <<: *ch-env
+      MAX_PROTOCOLS: '10'
+      PIPELINE_INTERVAL: '86400'
+    volumes: [raw-data:/app/data]
+    depends_on:
+      clickhouse: {condition: service_healthy}
+    logging: *log
+  superset:
+    build: {context: .., dockerfile: deploy/Dockerfile.superset}
+    restart: unless-stopped
+    mem_limit: 650m
+    cpus: 1
+    ports: ['${BIND_IP:-127.0.0.1}:18088:8088']
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET:?required}
+      SUPERSET_DATABASE_URI: postgresql://defi:${PG_PASSWORD}@postgres/superset
+      SUPERSET_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?required}
+      GUNICORN_CMD_ARGS: '--workers 1 --threads 2 --timeout 120'
+    depends_on:
+      postgres: {condition: service_healthy}
+    volumes: [superset-data:/app/superset_home]
+    logging: *log
+volumes:
+  ch-data:
+  pg-data:
+  raw-data:
+  superset-data:

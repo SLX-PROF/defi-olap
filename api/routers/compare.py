@@ -1,10 +1,10 @@
 import time
 from datetime import date
 
-from deps import get_ch_client, get_current_user
+from api.deps import get_ch_client, get_current_user
 from fastapi import APIRouter, Depends, HTTPException, Query
-from logging_utils import log_query
-from schemas import CompareResponse, TokenData
+from api.logging_utils import log_query
+from api.schemas import CompareResponse, TokenData
 
 router = APIRouter()
 
@@ -20,6 +20,8 @@ def compare_protocols(
     user: TokenData = Depends(get_current_user),
 ):
     started = time.time()
+    if start_date > end_date or (end_date - start_date).days > 3660:
+        raise HTTPException(status_code=400, detail="Invalid date range (maximum 3660 days)")
     slug_list = [s.strip() for s in slugs.split(",") if s.strip()]
     if not slug_list:
         raise HTTPException(status_code=400, detail="No slugs provided")
@@ -40,11 +42,9 @@ def compare_protocols(
         ch = get_ch_client()
 
         # Получаем protocol_key'и для слагов
-        placeholders = ", ".join(
-            f"'{s}'" for s in slug_list
-        )  # безопасно, т.к. имена контролируются валидацией выше
         p = ch.query(
-            f"SELECT slug, protocol_key FROM dim_protocol WHERE slug IN ({placeholders})"
+            "SELECT slug, protocol_key FROM dim_protocol FINAL WHERE slug IN {slugs:Array(String)}",
+            parameters={"slugs": slug_list},
         )
         slug_to_key = {row[0]: row[1] for row in p.result_rows}
 

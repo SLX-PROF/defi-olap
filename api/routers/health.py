@@ -1,4 +1,4 @@
-from deps import get_ch_client, get_pg_conn
+from api.deps import get_ch_client, get_pg_conn
 from fastapi import APIRouter, HTTPException
 
 router = APIRouter()

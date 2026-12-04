@@ -1,9 +1,9 @@
 import time
 
-from deps import get_ch_client, get_current_user
+from api.deps import get_ch_client, get_current_user
 from fastapi import APIRouter, Depends, Query
-from logging_utils import log_query
-from schemas import ProtocolOut, TokenData
+from api.logging_utils import log_query
+from api.schemas import ProtocolOut, TokenData
 
 router = APIRouter()
 
@@ -12,7 +12,7 @@ router = APIRouter()
 def list_protocols(
     category: str | None = Query(None, description="Фильтр по категории"),
     chain: str | None = Query(None, description="Фильтр по сети (пока не реализован)"),
-    limit: int = Query(100, le=500),
+    limit: int = Query(100, ge=1, le=500),
     user: TokenData = Depends(get_current_user),
 ):
     started = time.time()
@@ -20,7 +20,10 @@ def list_protocols(
     try:
         ch = get_ch_client()
 
-        sql = "SELECT protocol_key, slug, name, category FROM dim_protocol WHERE is_active = 1"
+        if chain:
+            from fastapi import HTTPException
+            raise HTTPException(status_code=400, detail="Chain filtering is not available for aggregate TVL")
+        sql = "SELECT protocol_key, slug, name, category FROM dim_protocol FINAL WHERE is_active = 1"
         query_params = {}
         if category:
             sql += " AND category = {category:String}"
