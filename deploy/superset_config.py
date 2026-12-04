@@ -11,7 +11,11 @@ TALISMAN_ENABLED = False  # Access is restricted to the private Tailscale networ
 ENABLE_PROXY_FIX = True
 SUPERSET_WEBSERVER_TIMEOUT = 120
 BABEL_DEFAULT_LOCALE = 'ru'
-LANGUAGES = {'ru': {'flag': 'ru', 'name': 'Русский'}}
+# Keep English available: existing Superset sessions may still select it.
+LANGUAGES = {
+    'ru': {'flag': 'ru', 'name': 'Русский'},
+    'en': {'flag': 'us', 'name': 'English'},
+}
 
 
 def FLASK_APP_MUTATOR(app):
