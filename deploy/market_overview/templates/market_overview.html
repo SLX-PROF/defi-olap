@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Обзор рынка · DeFi OLAP</title>
+  <link rel="stylesheet" href="{{ url_for('market_overview.static', filename='overview.css') }}">
+  <script defer src="{{ url_for('market_overview.static', filename='overview.js') }}"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">DeFi OLAP</div>
+    <nav aria-label="Действия">
+      <a href="/superset/welcome/">Superset</a>
+      <a href="/logout/">Выйти</a>
+    </nav>
+  </header>
+  <main id="market-overview" data-source="{{ url_for('market_overview.data') }}">
+    <div class="intro">
+      <div>
+        <h1>Обзор рынка</h1>
+        <p>Показатели протоколов DeFi</p>
+      </div>
+      <label class="picker">Сеть
+        <select data-chain disabled><option value="0">Все сети</option></select>
+      </label>
+    </div>
+    <div class="metrics" role="group" aria-label="Показатель">
+      <button type="button" data-metric="tvl" aria-pressed="true">TVL</button>
+      <button type="button" data-metric="volume" aria-pressed="false">Объём торгов</button>
+      <button type="button" data-metric="fees" aria-pressed="false">Комиссии</button>
+    </div>
+    <section class="panel focus" aria-labelledby="market-heading">
+      <div class="chart-head">
+        <div>
+          <h2 id="market-heading" data-total-label>TVL в выборке</h2>
+          <strong data-total>—</strong><span class="delta" data-move></span>
+        </div>
+        <div class="period" role="group" aria-label="Период">
+          <button type="button" data-period="7" aria-pressed="false">7 дн.</button>
+          <button type="button" data-period="30" aria-pressed="true">30 дн.</button>
+        </div>
+      </div>
+      <div class="chart" data-chart></div>
+      <div class="chart-note">
+        <span data-coverage role="status">Загружаем данные…</span>
+        <span data-date>USD · UTC</span>
+      </div>
+      <div class="problem" data-problem hidden>
+        <p data-error role="alert"></p>
+        <button data-retry type="button">Повторить</button>
+      </div>
+    </section>
+    <section class="panel tabular" aria-labelledby="protocol-heading">
+      <h2 id="protocol-heading">Протоколы</h2>
+      <table>
+        <thead><tr><th scope="col">Протокол</th><th scope="col" data-table-metric>TVL</th><th scope="col">7 дн.</th><th scope="col">30 дн.</th></tr></thead>
+        <tbody data-table></tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

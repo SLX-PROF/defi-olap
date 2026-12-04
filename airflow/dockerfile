@@ -1,17 +1,11 @@
-FROM apache/airflow:2.9.3
-
-# Переключаемся на root для установки системных зависимостей (если нужны)
+FROM apache/airflow:slim-3.4.0-python3.12@sha256:2d3e42b9de0eca948b9a869817068fedcb8a8eac9827b1e6215de3329d59335f
 USER root
-
-# Возвращаемся к пользователю airflow
+RUN install -d -o airflow -g 0 /opt/defi /opt/airflow/state
 USER airflow
-
-# Устанавливаем Python-зависимости. 
-# Это делается ОДИН РАЗ при сборке, а не при каждом запуске!
-RUN pip install --no-cache-dir \
-    dbt-core==1.8.7 \
-    dbt-clickhouse==1.8.4 \
-    clickhouse-connect==0.8.0 \
-    defillama-sdk==0.1.5 \
-    requests==2.32.3 \
-    httpx==0.28.1
+WORKDIR /opt/defi
+COPY --chown=airflow:0 deploy/requirements-worker.lock /opt/defi/requirements.lock
+RUN python -m venv .venv && .venv/bin/pip install --no-cache-dir -r requirements.lock
+COPY --chown=airflow:0 ingestion /opt/defi/ingestion
+COPY --chown=airflow:0 dbt_project /opt/defi/dbt_project
+COPY --chown=airflow:0 deploy/pipeline.py /opt/defi/pipeline.py
+COPY --chown=airflow:0 dags/defi_ingest_daily.py /opt/airflow/dags/defi_ingest_daily.py

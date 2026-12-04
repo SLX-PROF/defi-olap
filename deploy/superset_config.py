@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 from babel.dates import get_day_names, get_month_names
 from flask import request, send_file
+from market_overview import install as install_market_overview
 
 SECRET_KEY = os.environ['SUPERSET_SECRET_KEY']
 SQLALCHEMY_DATABASE_URI = os.environ['SUPERSET_DATABASE_URI']
@@ -14,6 +15,7 @@ LANGUAGES = {'ru': {'flag': 'ru', 'name': 'Русский'}}
 
 
 def FLASK_APP_MUTATOR(app):
+    install_market_overview(app)
     # The login page needs language strings before a user has a session.
     @app.before_request
     def login_language_pack():

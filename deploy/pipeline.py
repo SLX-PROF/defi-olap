@@ -2,6 +2,7 @@
 import logging
 import math
 import os
+import argparse
 import time
 import zlib
 from datetime import datetime, timedelta, timezone
@@ -32,9 +33,11 @@ def normalize_history(points, key, chain=0, metric=1):
 
 def retain_raw(directory, days):
     cutoff = datetime.now(timezone.utc).date() - timedelta(days=days)
-    for path in Path(directory).rglob("*.json"):
+    for path in Path(directory).rglob("*.json*"):
+        if not path.name.endswith((".json", ".json.gz")):
+            continue
         try:
-            file_day = datetime.strptime(path.stem, "%Y-%m-%d").date()
+            file_day = datetime.strptime(path.name.split(".", 1)[0], "%Y-%m-%d").date()
         except ValueError:
             continue
         if file_day < cutoff:
@@ -62,10 +65,17 @@ def collect(ch, adapter):
     if not selected:
         raise ValueError("Источник вернул пустой список протоколов")
     coverage = {kind: adapter.metric_coverage(kind) for kind in ("volume", "fees")}
-    if not any(protocol["slug"] in coverage["volume"] for protocol in selected):
-        dex = next((protocol for protocol in protocols if protocol["slug"] in coverage["volume"]), None)
-        if dex:
-            selected.append(dex)
+    desired_dex_count = int(os.environ.get("MIN_DEX_PROTOCOLS", "3"))
+    selected_slugs = {protocol["slug"] for protocol in selected}
+    dex_count = len(selected_slugs & coverage["volume"])
+    for protocol in protocols:
+        if dex_count >= desired_dex_count:
+            break
+        slug = protocol["slug"]
+        if slug in coverage["volume"] and slug not in selected_slugs:
+            selected.append(protocol)
+            selected_slugs.add(slug)
+            dex_count += 1
     existing = {row[0]: row[1:] for row in ch.query(
         "SELECT slug, protocol_key, first_seen FROM dim_protocol FINAL"
     ).result_rows}
@@ -85,7 +95,7 @@ def collect(ch, adapter):
         if not aggregate or max(row[0] for row in aggregate) < today - timedelta(days=3):
             raise ValueError(f"{slug}: история TVL пуста или устарела")
         rows.extend(aggregate)
-        for network in payload.get("chains") or []:
+        for network in dict.fromkeys(payload.get("chains") or []):
             points = (payload.get("chainTvls") or {}).get(network, {}).get("tvl") or []
             if points:
                 chain = allocate(network, chain_ids, chain_owners, zlib.crc32(network.encode()) % 65535 + 1, 65535)
@@ -147,7 +157,13 @@ def refresh(adapter):
         log.info("Снимок опубликован: %d протоколов, %d точек", len(dimensions), len(rows))
 
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--once", action="store_true", help="Загрузить один снимок")
+    args = parser.parse_args()
+    if args.once:
+        run()
+        return
     while True:
         try:
             run()
@@ -156,3 +172,7 @@ if __name__ == "__main__":
             time.sleep(900)
         else:
             time.sleep(int(os.environ.get("PIPELINE_INTERVAL", "86400")))
+
+
+if __name__ == "__main__":
+    main()

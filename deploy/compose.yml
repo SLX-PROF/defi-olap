@@ -76,10 +76,40 @@ services:
     environment:
       <<: *ch-env
       MAX_PROTOCOLS: '10'
+      MIN_DEX_PROTOCOLS: '3'
       PIPELINE_INTERVAL: '86400'
     volumes: [raw-data:/app/data]
     depends_on:
       clickhouse: {condition: service_healthy}
+    logging: *log
+  airflow-files:
+    profiles: [airflow]
+    build: {context: .., dockerfile: deploy/Dockerfile.worker}
+    entrypoint: [sh, -c]
+    command: ['chgrp -R 0 /opt/defi/data && chmod -R g+rwX /opt/defi/data && find /opt/defi/data -type d -exec chmod g+s {} +']
+    volumes: [raw-data:/opt/defi/data]
+    logging: *log
+  airflow:
+    profiles: [airflow]
+    build: {context: .., dockerfile: airflow/dockerfile}
+    command: standalone
+    mem_limit: 950m
+    cpus: 1
+    environment:
+      <<: *ch-env
+      MAX_PROTOCOLS: '10'
+      MIN_DEX_PROTOCOLS: '3'
+      AIRFLOW_HOME: /opt/airflow/state
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+      AIRFLOW__CORE__PARALLELISM: '2'
+    volumes:
+      - raw-data:/opt/defi/data
+      - airflow-state:/opt/airflow/state
+    depends_on:
+      clickhouse: {condition: service_healthy}
+      airflow-files: {condition: service_completed_successfully}
     logging: *log
   superset:
     build: {context: .., dockerfile: deploy/Dockerfile.superset}
@@ -91,6 +121,8 @@ services:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET:?required}
       SUPERSET_DATABASE_URI: postgresql://defi:${PG_PASSWORD}@postgres/${SUPERSET_PG_DB:-superset}
       SUPERSET_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?required}
+      BI_CH_USER: ${BI_CH_USER:-defi_bi}
+      BI_CH_PASSWORD: ${BI_CH_PASSWORD:-}
       GUNICORN_CMD_ARGS: '--workers 1 --threads 2 --timeout 120'
     depends_on:
       postgres: {condition: service_healthy}
@@ -101,3 +133,4 @@ volumes:
   pg-data:
   raw-data:
   superset-data:
+  airflow-state:

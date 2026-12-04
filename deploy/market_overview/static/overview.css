@@ -1,0 +1,71 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#edf2f2, #111b1d);
+  --paper: light-dark(#fff, #172427);
+  --ink: light-dark(#172c2c, #e4f2ee);
+  --subtle: light-dark(#4a625e, #a5beba);
+  --rule: light-dark(#d3e2e0, #32484a);
+  --accent: light-dark(#08786c, #79dfc7);
+  --accent-fill: light-dark(#e2f5ef, #21403c);
+  --loss: light-dark(#a9353e, #ff9a9e);
+  --corner: 15px;
+  font: 14px/1.35 "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--ground); color: var(--ink); margin: 0; min-width: 280px; }
+.top, .intro, .chart-head, .chart-note, nav { display: flex; align-items: center; gap: 10px; }
+.top, .intro, .chart-head, .chart-note { justify-content: space-between; }
+.top { min-height: 58px; padding: 10px max(22px, calc((100% - 1140px) / 2)); background: var(--paper); border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.brand { font-weight: 650; letter-spacing: -.025em; font-size: 16px; }
+nav { gap: 18px; }
+nav a { color: var(--subtle); text-underline-offset: 3px; }
+nav a:hover { color: var(--accent); }
+main { display: grid; max-width: 1184px; padding: 19px 22px 24px; gap: 13px; margin: auto; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(24px, 3.2vw, 33px); font-weight: 650; letter-spacing: -.04em; line-height: 1.12; }
+h2 { font-size: 14px; font-weight: 650; }
+.intro p { color: var(--subtle); margin-top: 5px; }
+.intro, .chart-head, .chart-note { flex-wrap: wrap; }
+.picker { display: grid; gap: 3px; color: var(--subtle); font-size: 12px; }
+select, button { color: var(--ink); font: inherit; background: var(--paper); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 10px; min-height: 32px; }
+button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+:disabled { opacity: .48; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+select { min-width: 122px; max-width: 260px; font-size: 13px; }
+button[aria-pressed="true"] { color: var(--accent); background: var(--accent-fill); border-color: var(--accent); font-weight: 600; }
+.metrics, .period { display: flex; gap: 5px; flex-wrap: wrap; }
+.panel { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--corner); min-width: 0; }
+.focus { padding: 12px 14px 9px; }
+[data-total] { font-size: clamp(23px, 3.7vw, 34px); letter-spacing: -.055em; font-weight: 650; margin-right: 8px; }
+.delta { display: inline-block; font-weight: 550; font-size: 12px; }
+.gain { color: var(--accent); }
+.loss, .problem { color: var(--loss); }
+.chart { height: 158px; min-width: 0; margin-top: 3px; position: relative; }
+.chart svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+.chart text { fill: var(--subtle); font: 11px "Segoe UI", sans-serif; }
+.chart .gridline { stroke: var(--rule); }
+.chart .area { fill: var(--accent); opacity: .10; }
+.chart .trace { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.chart .point { fill: var(--accent); }
+.chart-note { margin-top: 3px; color: var(--subtle); font-size: 12px; }
+.empty { display: grid; height: 100%; place-items: center; color: var(--subtle); }
+.problem { display: flex; gap: 10px; align-items: center; padding: 9px 0; }
+.tabular { padding: 9px 14px 4px; }
+table { width: 100%; border-collapse: collapse; margin: 5px 0 0; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { border-width: 0 0 1px; border-style: solid; border-color: var(--rule); padding: 6px 4px; text-align: right; }
+th { color: var(--subtle); font-weight: 500; font-size: 12px; }
+th:first-child, td:first-child { text-align: left; }
+tbody tr:last-child td { border-bottom: 0; }
+.category { font-size: 12px; margin-left: 6px; color: var(--subtle); }
+.blank { color: var(--subtle); }
+@media (max-width: 600px) {
+  main { padding: 13px; gap: 10px; }
+  .top { min-height: 54px; padding: 10px 13px; }
+  .category { display: none; }
+  .focus, .tabular { padding-inline: 8px; }
+}
+@media (pointer: coarse) {
+  button, select, nav a { min-height: 44px; }
+  nav a { display: grid; align-items: center; }
+}

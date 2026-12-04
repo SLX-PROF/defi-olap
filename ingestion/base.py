@@ -1,3 +1,4 @@
+import gzip
 import json
 import logging
 import os
@@ -26,15 +27,16 @@ class BaseAdapter(ABC):
         dir_path = os.path.join(self.raw_data_dir, self.source_name, safe_endpoint)
         os.makedirs(dir_path, exist_ok=True)
 
-        file_path = os.path.join(dir_path, f"{date_str}.json")
-        with tempfile.NamedTemporaryFile(mode="w", dir=dir_path, encoding="utf-8", delete=False) as f:
-            try:
-                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
-                f.close()
-                os.replace(f.name, file_path)
-            finally:
-                if os.path.exists(f.name):
-                    os.unlink(f.name)
+        file_path = os.path.join(dir_path, f"{date_str}.json.gz")
+        with tempfile.NamedTemporaryFile(dir=dir_path, delete=False) as file:
+            temporary = file.name
+        try:
+            with gzip.open(temporary, "wt", encoding="utf-8", compresslevel=3) as raw:
+                json.dump(data, raw, ensure_ascii=False, separators=(",", ":"))
+            os.replace(temporary, file_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
         logger.debug(f"Сырые данные сохранены в {file_path}")
 
     @abstractmethod

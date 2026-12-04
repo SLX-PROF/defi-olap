@@ -4,4 +4,5 @@ RUN uv pip install --python /app/.venv/bin/python --no-cache clickhouse-connect=
 COPY deploy/compile_locale.py /tmp/compile_locale.py
 RUN python /tmp/compile_locale.py
 COPY deploy/superset_config.py /app/pythonpath/superset_config.py
+COPY deploy/market_overview /app/pythonpath/market_overview
 USER superset

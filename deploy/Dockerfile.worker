@@ -6,4 +6,5 @@ COPY ingestion /app/ingestion
 COPY scripts /app/scripts
 COPY dbt_project /app/dbt_project
 COPY deploy/pipeline.py /app/pipeline.py
+COPY deploy/check_network_tvl.py /app/check_network_tvl.py
 CMD ["python", "pipeline.py"]
