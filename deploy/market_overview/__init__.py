@@ -87,7 +87,8 @@ def load_overview(client, metric, chain, period):
     # One fact query binds the latest date and its historical window to the same snapshot.
     facts = client.query("""
         WITH (SELECT maxOrNull(date_key) FROM fct_defi_metrics
-              WHERE metric_key = {metric:UInt8} AND chain_key = {chain:UInt16}) AS as_of
+              WHERE metric_key = {metric:UInt8} AND chain_key = {chain:UInt16}
+                AND ({metric:UInt8} = 1 OR date_key < toDate(now('UTC')))) AS as_of
         SELECT date_key, protocol_key, value
         FROM fct_defi_metrics
         WHERE metric_key = {metric:UInt8} AND chain_key = {chain:UInt16}

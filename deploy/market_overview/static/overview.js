@@ -7,14 +7,15 @@
   const metricButtons = root.querySelectorAll("button[data-metric]");
   const periodButtons = root.querySelectorAll("button[data-period]");
   const metrics = {
-    tvl: ["TVL", "TVL в выборке"],
+    tvl: ["TVL", "Сумма TVL в выборке"],
     volume: ["Объём", "Суточный объём в выборке"],
     fees: ["Комиссии", "Суточные комиссии в выборке"],
   };
   const categories = {
     Lending: "Кредитование", "Liquid Staking": "Ликвидный стейкинг",
     Bridge: "Мост", Dexs: "Децентрализованная биржа",
-    Yield: "Доходность", Staking: "Стейкинг",
+    Yield: "Доходность", Staking: "Стейкинг", "Staking Pool": "Пул стейкинга",
+    "Basis Trading": "Торговля базисом",
   };
   const values = new Intl.NumberFormat("ru-RU", {maximumFractionDigits: 2});
   const percentages = new Intl.NumberFormat("ru-RU", {
@@ -29,7 +30,8 @@
     if (!Number.isFinite(amount)) return "Нет данных";
     const units = [[1e9, "млрд"], [1e6, "млн"], [1e3, "тыс."]];
     const [factor, unit] = units.find(([threshold]) => Math.abs(amount) >= threshold) || [1, ""];
-    return [values.format(amount / factor), unit, currency ? "$" : ""].filter(Boolean).join(" ");
+    const formatted = values.format(amount / factor);
+    return unit ? formatted + " " + unit + (currency ? "\u00A0$" : "") : formatted + (currency ? "\u00A0$" : "");
   }
 
   function percent(amount) {
@@ -153,7 +155,9 @@
       ? percent(data.change) + " за " + state.period + " дн." : "";
     field("move").className = "delta " + deltaClass(data.change);
     field("coverage").textContent = "Покрытие " + data.coverage + " из " + data.protocols.length + " протоколов";
-    field("date").textContent = data.date ? "На " + dateLabel(data.date) + " · USD · UTC" : "USD · UTC";
+    const datePrefix = state.metric === "tvl" ? "На " : "Полный день · ";
+    field("date").textContent = data.date ? datePrefix + dateLabel(data.date) + " · USD · UTC" : "USD · UTC";
+    field("method").hidden = state.metric !== "tvl";
     renderTable(data.protocols);
     renderChart();
   }
@@ -169,6 +173,7 @@
     field("move").textContent = "";
     field("coverage").textContent = "Загружаем данные…";
     field("date").textContent = "USD · UTC";
+    field("method").hidden = true;
     field("problem").hidden = true;
     chart.replaceChildren();
     table.replaceChildren();
