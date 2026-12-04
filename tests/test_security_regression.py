@@ -1,4 +1,3 @@
-from datetime import date
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -20,16 +19,16 @@ def client(monkeypatch):
     app.dependency_overrides.clear()
 
 
-def test_compare_passes_injection_as_parameter(client, monkeypatch):
-    malicious = "aave') OR 1=1 --"
+def test_compare_passes_apostrophe_in_slug_as_data(client, monkeypatch):
+    slug = "protocol's-test"
     ch = Mock()
     ch.query.return_value = SimpleNamespace(result_rows=[])
     monkeypatch.setattr(compare, 'get_ch_client', lambda: ch)
-    response = client.get('/compare', params={'slugs': malicious, 'start_date':'2026-11-01', 'end_date':'2026-11-02'})
+    response = client.get('/compare', params={'slugs': slug, 'start_date':'2026-11-01', 'end_date':'2026-11-02'})
     assert response.status_code == 404
     sql = ch.query.call_args.args[0]
-    assert malicious not in sql
-    assert ch.query.call_args.kwargs['parameters'] == {'slugs':[malicious]}
+    assert slug not in sql
+    assert ch.query.call_args.kwargs['parameters'] == {'slugs':[slug]}
 
 
 def test_invalid_date_range(client):
@@ -41,5 +40,8 @@ def test_negative_limit(client):
     assert client.get('/protocols?limit=-1').status_code == 422
 
 
-def test_chain_filter_is_not_silently_ignored(client):
-    assert client.get('/protocols?chain=Ethereum').status_code == 400
+def test_unknown_chain_is_reported(client, monkeypatch):
+    ch = Mock()
+    ch.query.return_value = SimpleNamespace(result_rows=[])
+    monkeypatch.setattr(protocols, 'get_ch_client', lambda: ch)
+    assert client.get('/protocols?chain=Unknown').status_code == 404

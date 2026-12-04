@@ -1,8 +1,4 @@
 {{ config(materialized='view') }}
 
-SELECT
-    slug,
-    name,
-    category,
-    1 AS is_active
-FROM {{ source('raw', 'dim_protocol') }}
+SELECT slug, name, category, is_active
+FROM {{ source('warehouse', 'dim_protocol') }} FINAL

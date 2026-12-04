@@ -1,5 +1,7 @@
 import logging
-import time
+import os
+from datetime import date as calendar_date
+from urllib.parse import quote
 
 import requests
 
@@ -27,21 +29,21 @@ class CoinGeckoAdapter(BaseAdapter):
         return []
 
     def fetch_prices(self, assets: list[str], date: str) -> dict:
-        """Получение цен по списку тикеров (BTC, ETH и т.д.)."""
+        """Исторические цены в USD по идентификаторам CoinGecko на заданную дату."""
+        day = calendar_date.fromisoformat(date)
+        api_key = os.getenv("COINGECKO_API_KEY")
+        headers = {"x-cg-demo-api-key": api_key} if api_key else {}
         result = {}
         for asset in assets:
-            try:
-                url = f"{self.BASE_URL}/simple/price"
-                params = {"ids": asset.lower(), "vs_currencies": "usd"}
-                resp = requests.get(url, params=params, timeout=10)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    result[asset] = data.get(asset.lower(), {}).get("usd", 0.0)
-                elif resp.status_code == 429:
-                    logger.warning("CoinGecko rate limit hit. Sleeping 10s...")
-                    time.sleep(10)
-            except Exception as e:
-                logger.error(f"Ошибка при получении цены {asset}: {e}")
+            asset_id = quote(asset.lower(), safe="")
+            response = requests.get(
+                f"{self.BASE_URL}/coins/{asset_id}/history", headers=headers,
+                params={"date": day.strftime("%d-%m-%Y"), "localization": "false"}, timeout=10,
+            )
+            response.raise_for_status()
+            price = response.json().get("market_data", {}).get("current_price", {}).get("usd")
+            if price is not None:
+                result[asset] = price
 
-        self._save_raw_response("prices", result)
+        self._save_raw_response(f"prices/{day.isoformat()}", result)
         return result

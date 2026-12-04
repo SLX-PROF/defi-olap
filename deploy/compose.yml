@@ -9,7 +9,7 @@ x-ch-env: &ch-env
   CLICKHOUSE_PASSWORD: ${CH_PASSWORD:?required}
 services:
   clickhouse:
-    image: clickhouse/clickhouse-server:26.9
+    image: clickhouse/clickhouse-server:26.9@sha256:b8803ab939cd2d515f91f4c238c889ecf3d39018d2069ab89f90dc933dea347d
     restart: unless-stopped
     mem_limit: 800m
     cpus: 1.5
@@ -27,7 +27,7 @@ services:
       retries: 20
     logging: *log
   postgres:
-    image: postgres:16
+    image: postgres:16@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
     restart: unless-stopped
     mem_limit: 200m
     environment:
@@ -51,11 +51,14 @@ services:
     ports: ['${BIND_IP:-127.0.0.1}:18000:8000']
     environment:
       <<: *ch-env
+      CLICKHOUSE_USER: ${API_CH_USER:-default}
+      CLICKHOUSE_PASSWORD: ${API_CH_PASSWORD:-${CH_PASSWORD:?required}}
       POSTGRES_HOST: postgres
-      POSTGRES_USER: defi
-      POSTGRES_PASSWORD: ${PG_PASSWORD:?required}
+      POSTGRES_USER: ${API_PG_USER:-defi}
+      POSTGRES_PASSWORD: ${API_PG_PASSWORD:-${PG_PASSWORD:?required}}
       POSTGRES_DB: defi_meta
       JWT_SECRET: ${JWT_SECRET:?required}
+      PYTHONUNBUFFERED: '1'
     depends_on:
       clickhouse: {condition: service_healthy}
       postgres: {condition: service_healthy}
@@ -86,7 +89,7 @@ services:
     ports: ['${BIND_IP:-127.0.0.1}:18088:8088']
     environment:
       SUPERSET_SECRET_KEY: ${SUPERSET_SECRET:?required}
-      SUPERSET_DATABASE_URI: postgresql://defi:${PG_PASSWORD}@postgres/superset
+      SUPERSET_DATABASE_URI: postgresql://defi:${PG_PASSWORD}@postgres/${SUPERSET_PG_DB:-superset}
       SUPERSET_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?required}
       GUNICORN_CMD_ARGS: '--workers 1 --threads 2 --timeout 120'
     depends_on:

@@ -45,3 +45,10 @@ CREATE TABLE IF NOT EXISTS fct_defi_metrics (
 PARTITION BY toYYYYMM(date_key)
 ORDER BY (date_key, protocol_key, chain_key, metric_key)
 TTL date_key + INTERVAL 5 YEAR;
+
+CREATE TABLE IF NOT EXISTS ingestion_runs (
+    time DateTime DEFAULT now(),
+    ok UInt8,
+    protocol_count UInt32,
+    point_count UInt64
+) ENGINE = MergeTree ORDER BY time TTL time + INTERVAL 30 DAY;

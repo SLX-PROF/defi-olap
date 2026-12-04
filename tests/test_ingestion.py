@@ -27,8 +27,9 @@ def test_defillama_fetch_protocols(tmp_path):
 def test_coingecko_fetch_prices(tmp_path):
     responses.add(
         responses.GET,
-        "https://api.coingecko.com/api/v3/simple/price",
-        json={"ethereum": {"usd": 2000}},
+        "https://api.coingecko.com/api/v3/coins/ethereum/history",
+        match=[responses.matchers.query_param_matcher({"date": "01-10-2023", "localization": "false"})],
+        json={"market_data": {"current_price": {"usd": 2000}}},
         status=200,
     )
 

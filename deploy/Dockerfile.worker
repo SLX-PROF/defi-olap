@@ -1,6 +1,7 @@
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 WORKDIR /app
-RUN pip install --no-cache-dir requests==2.32.3 clickhouse-connect==0.8.0 dbt-core==1.8.7 dbt-clickhouse==1.8.4 python-dotenv==1.0.1 pytest==8.3.4 responses==0.25.3
+COPY deploy/requirements-worker.lock /tmp/requirements.lock
+RUN pip install --no-cache-dir -r /tmp/requirements.lock
 COPY ingestion /app/ingestion
 COPY scripts /app/scripts
 COPY dbt_project /app/dbt_project

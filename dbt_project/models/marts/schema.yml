@@ -1,25 +1,28 @@
 version: 2
 
 sources:
-  - name: raw
+  - name: warehouse
     schema: default
     tables:
-      - name: raw_tvl_history
+      - name: fct_defi_metrics
       - name: dim_protocol
+      - name: dim_chain
 
 models:
   - name: fct_tvl_daily
-    description: "Ежедневные факты TVL"
+    description: "Дневные значения TVL в долларах США"
     columns:
       - name: date_key
-        tests:
-          - not_null
+        data_tests: [not_null]
       - name: protocol_key
-        tests:
+        data_tests:
           - not_null
           - relationships:
-              to: source('raw', 'dim_protocol')
+              to: source('warehouse', 'dim_protocol')
               field: protocol_key
       - name: value
-        tests:
-          - not_null
+        data_tests: [not_null]
+  - name: fct_volume_daily
+    description: "Дневной объём торгов в долларах США"
+  - name: fct_fees_daily
+    description: "Дневные комиссии в долларах США"

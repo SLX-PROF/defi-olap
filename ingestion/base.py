@@ -1,8 +1,9 @@
 import json
 import logging
 import os
+import tempfile
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -20,14 +21,20 @@ class BaseAdapter(ABC):
 
     def _save_raw_response(self, endpoint: str, data: Any) -> None:
         """Сохраняет сырой ответ API для воспроизводимости."""
-        date_str = datetime.now().strftime("%Y-%m-%d")
+        date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         safe_endpoint = endpoint.replace("/", "_").strip("_")
         dir_path = os.path.join(self.raw_data_dir, self.source_name, safe_endpoint)
         os.makedirs(dir_path, exist_ok=True)
 
         file_path = os.path.join(dir_path, f"{date_str}.json")
-        with open(file_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
+        with tempfile.NamedTemporaryFile(mode="w", dir=dir_path, encoding="utf-8", delete=False) as f:
+            try:
+                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+                f.close()
+                os.replace(f.name, file_path)
+            finally:
+                if os.path.exists(f.name):
+                    os.unlink(f.name)
         logger.debug(f"Сырые данные сохранены в {file_path}")
 
     @abstractmethod

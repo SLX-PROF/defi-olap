@@ -1,0 +1,8 @@
+[Unit]
+Description=Резервная копия DeFi OLAP
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/atlas/apps/defi-olap/source/deploy
+ExecStart=/bin/bash /home/atlas/apps/defi-olap/source/deploy/backup.sh
+UMask=0077
