@@ -1,5 +1,6 @@
 <clickhouse>
-  <max_server_memory_usage>650000000</max_server_memory_usage>
+  <max_server_memory_usage>900000000</max_server_memory_usage>
+  <memory_worker_correct_memory_tracker>true</memory_worker_correct_memory_tracker>
   <max_thread_pool_size>1000</max_thread_pool_size>
   <max_thread_pool_free_size>20</max_thread_pool_free_size>
   <max_io_thread_pool_size>16</max_io_thread_pool_size>

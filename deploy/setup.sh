@@ -8,6 +8,7 @@ import secrets
 from pathlib import Path
 values = {k: secrets.token_hex(24) for k in ['CH_PASSWORD','PG_PASSWORD','JWT_SECRET','SUPERSET_SECRET','ADMIN_PASSWORD']}
 values['BIND_IP'] = '127.0.0.1'
+values['DEFI_NATIVE_OVERVIEW'] = '1'
 Path('.env').write_text(''.join(f'{k}={v}\n' for k,v in values.items()))
 PY
 fi
@@ -26,4 +27,5 @@ docker compose run --rm --no-deps superset superset init
 docker compose up -d --wait superset worker
 docker compose exec -T worker dbt build --project-dir /app/dbt_project --profiles-dir /app/dbt_project
 python3 verify.py --provision
+python3 provision_market_dashboard.py --publish
 docker compose ps

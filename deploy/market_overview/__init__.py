@@ -22,7 +22,11 @@ def install(app):
 
     @app.before_request
     def open_overview():
-        if request.method == "GET" and request.path == "/" and has_overview_access():
+        if request.method != "GET" or request.path not in {"/", "/defi/"} or not has_overview_access():
+            return None
+        if os.getenv("DEFI_NATIVE_OVERVIEW") == "1":
+            return redirect("/superset/dashboard/market-overview/")
+        if request.path == "/":
             return redirect(url_for("market_overview.page"))
 
 
@@ -34,6 +38,7 @@ def get_client():
     )
 
 
+@overview.get("/legacy/")
 @overview.get("/")
 def page():
     if not current_user.is_authenticated:

@@ -41,6 +41,7 @@ GRANT SELECT ON default.dim_chain TO defi_api;
 GRANT SELECT ON default.ingestion_runs TO defi_api;
 CREATE USER IF NOT EXISTS defi_bi IDENTIFIED WITH sha256_password BY '{env['BI_CH_PASSWORD']}';
 ALTER USER defi_bi IDENTIFIED WITH sha256_password BY '{env['BI_CH_PASSWORD']}';
+ALTER USER defi_bi SETTINGS max_threads = 1, max_block_size = 8192, max_read_buffer_size = 65536;
 GRANT SELECT ON analytics.* TO defi_bi;
 GRANT SELECT ON default.fct_defi_metrics TO defi_bi;
 GRANT SELECT ON default.dim_protocol TO defi_bi;
