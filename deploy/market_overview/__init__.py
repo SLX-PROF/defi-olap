@@ -3,10 +3,14 @@
 import os
 from contextlib import closing
 from datetime import timedelta
+from hashlib import sha256
+from pathlib import Path
 
 import clickhouse_connect
-from flask import Blueprint, current_app, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, jsonify, redirect, render_template, request, send_file, url_for
 from flask_login import current_user
+
+from .dashboard_report import build_report
 
 overview = Blueprint("market_overview", __name__, url_prefix="/defi", static_folder="static", template_folder="templates")
 METRICS = {"tvl": 1, "volume": 3, "fees": 4}
@@ -19,6 +23,23 @@ def has_overview_access():
 
 def install(app):
     app.register_blueprint(overview)
+    assets = {
+        name: sha256((Path(__file__).parent / "static" / name).read_bytes()).hexdigest()[:12]
+        for name in ("dashboard_pdf.css", "dashboard_pdf.js")
+    }
+
+    @app.after_request
+    def install_dashboard_export(result):
+        if (
+            request.path.rstrip("/") == "/superset/dashboard/market-overview"
+            and result.status_code == 200 and result.mimetype == "text/html" and has_overview_access()
+        ):
+            style = url_for("market_overview.static", filename="dashboard_pdf.css", v=assets["dashboard_pdf.css"])
+            script = url_for("market_overview.static", filename="dashboard_pdf.js", v=assets["dashboard_pdf.js"])
+            html = result.get_data(as_text=True)
+            addon = f'<link rel="stylesheet" href="{style}"><script src="{script}" defer></script>'
+            result.set_data(html.replace("</head>", addon + "</head>", 1))
+        return result
 
     @app.before_request
     def open_overview():
@@ -50,6 +71,22 @@ def page():
 
 def response(payload, status=200):
     return jsonify(payload), status, {"Cache-Control": "no-store"}
+
+
+@overview.post("/dashboard.pdf")
+def dashboard_pdf():
+    if not has_overview_access():
+        return response({"error": "Недостаточно прав"}, 403)
+    if request.content_length is None or request.content_length > 12_000_000:
+        return response({"error": "Выгрузка слишком большая"}, 413)
+    try:
+        payload = request.get_json()
+        pdf = build_report(payload)
+    except ValueError as error:
+        return response({"error": str(error)}, 400)
+    result = send_file(pdf, mimetype="application/pdf", download_name="Обзор рынка.pdf", as_attachment=True)
+    result.headers["Cache-Control"] = "no-store"
+    return result
 
 
 @overview.get("/data")

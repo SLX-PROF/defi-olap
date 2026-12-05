@@ -1,0 +1,18 @@
+.defi-pdf-status {
+  position: fixed;
+  z-index: 3000;
+  inset: auto 24px 24px auto;
+  max-width: min(440px, calc(100vw - 48px));
+  padding: 12px 16px;
+  border: 1px solid #d3e2e0;
+  border-radius: 10px;
+  background: #fff;
+  color: #172c2c;
+  box-shadow: 0 4px 16px rgba(27, 62, 58, .12);
+  font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+.defi-pdf-error {
+  border-color: #e4b7b2;
+  color: #922f34;
+}
