@@ -1,0 +1,94 @@
+[data-test="dashboard-header-wrapper"],
+.dashboard-content .grid-container {
+  width: 100%;
+  max-width: 1336px;
+  margin-inline: auto;
+}
+
+[data-test="dashboard-header-wrapper"] [data-test="dashboard-header-container"] {
+  min-height: 78px;
+}
+
+[data-test="dashboard-header-wrapper"] [data-test="filter-bar"] {
+  border: 1px solid #d3e2e0;
+  border-radius: 12px;
+}
+
+[data-test="dashboard-header-wrapper"] .dynamic-title-input,
+[data-test="dashboard-header-wrapper"] .dynamic-title-input + * {
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+
+.dashboard-content .dashboard-component-chart-holder {
+  border: 1px solid #d3e2e0;
+  border-radius: 15px;
+  box-shadow: 0 2px 6px rgba(27, 62, 58, .04);
+}
+
+.dashboard-content [data-test="slice-header"] a {
+  font-weight: 650;
+}
+
+.dashboard-content .no-trendline .header-line {
+  margin-block: 4px 5px;
+  font-size: clamp(24px, 3vw, 40px) !important;
+  font-weight: 650;
+  letter-spacing: -.04em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-content .no-trendline .subtitle-line {
+  height: auto !important;
+  margin: 0;
+  padding: 0;
+  color: #4a625e;
+  font-size: 13px !important;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.dashboard-content .dashboard-component-chart-holder table {
+  font-variant-numeric: tabular-nums;
+}
+
+.dashboard-content .dashboard-component-chart-holder thead th,
+.dashboard-content .dashboard-component-chart-holder tbody td {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.dashboard-content .dashboard-component-chart-holder .right-border-only {
+  border-inline-end: 0;
+}
+
+.dashboard-content .dashboard-component-chart-holder tbody tr:nth-child(odd) {
+  background: #f3f8f6;
+}
+
+@media (max-width: 720px) {
+  .dashboard-content .no-trendline .header-line {
+    font-size: clamp(18px, 4vw, 24px) !important;
+  }
+}
+#main-menu {
+  padding-inline: max(16px, calc((100% - 1304px) / 2));
+  background: #fff;
+  border-bottom: 1px solid #d3e2e0;
+}
+
+#main-menu .ant-menu {
+  background: transparent;
+}
+
+#main-menu .ant-menu [role="menuitem"],
+#main-menu .ant-menu a {
+  color: #233d3a;
+}
+
+#main-menu .ant-menu [role="menuitem"]:hover,
+#main-menu .ant-menu a:hover {
+  color: #08786c;
+}

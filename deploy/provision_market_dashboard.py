@@ -3,6 +3,7 @@
 import argparse
 import json
 import urllib.error
+from pathlib import Path
 
 from verify import bi_port, env, request
 
@@ -25,15 +26,9 @@ THEME_DATA = {
     "echartsOptionsOverrides": {"color": ["#08786c", "#6552a2", "#b46533"]},
 }
 
-DASHBOARD_CSS = """
-.dashboard-content .dashboard-component-chart-holder {
-  border: 1px solid #d3e2e0;
-  border-radius: 14px;
-}
-.dashboard-content .dashboard-component-chart-holder .chart-header {
-  font-weight: 600;
-}
-"""
+DASHBOARD_CSS = Path(__file__).with_name("market_dashboard.css").read_text(encoding="utf-8")
+CARD_FIELDS = {"header_font_size": 0.4, "subheader_font_size": 0.14}
+TABLE_FIELDS = {"show_cell_bars": False, "color_pn": False}
 
 DATASETS = {
     "bi_market_history": "История TVL, объёмов и комиссий с измерениями сети и протокола",
@@ -117,11 +112,11 @@ def trend_fields():
     return {
         # The source is already daily. Re-truncating date_key generates an
         # ambiguous GROUP BY alias in ClickHouse.
-        "x_axis": "date_key", "time_range": "Last 30 days",
+        "x_axis": "date_key", "granularity": "date_key", "time_range": "Last 30 days",
         "metrics": [metric("SUM", "usd", "USD")], "groupby": [],
         "row_limit": 3660, "show_legend": False, "area": True, "opacity": 0.13,
         "markerEnabled": False, "y_axis_format": "$,.3~s",
-        "x_axis_time_format": "%d.%m", "zoomable": True,
+        "x_axis_time_format": "%d.%m", "zoomable": False,
     }
 
 
@@ -192,21 +187,21 @@ def provision(publish):
     usd = metric("SUM", "usd", "USD")
     total_title = "Сумма по выборке"
     total = chart(client, dash, latest, total_title, "big_number_total", {
-        "metric": usd, "subheader": "Последний снимок · USD", "y_axis_format": "$,.3~s",
+        **CARD_FIELDS, "metric": usd, "subheader": "Последний снимок · USD", "y_axis_format": "$,.0f",
     }, tiles)
     coverage_title = "Протоколы с данными"
     coverage = chart(client, dash, latest, coverage_title, "big_number_total", {
-        "metric": metric("COUNT", "protocol", "Протоколы"), "subheader": "В последнем снимке", "y_axis_format": ",d",
+        **CARD_FIELDS, "metric": metric("COUNT", "protocol", "Протоколы"), "subheader": "В последнем снимке", "y_axis_format": ",d",
     }, tiles)
     trend_title = "Динамика показателя"
     trend = chart(client, dash, history, trend_title, "echarts_timeseries_line", trend_fields(), tiles)
     ranking_title = "Протоколы · последний снимок"
     ranking = chart(client, dash, latest, ranking_title, "table", {
-        "query_mode": "raw", "all_columns": ["protocol", "usd", "change_7d", "change_30d", "date_key"],
+        **TABLE_FIELDS, "query_mode": "raw", "all_columns": ["protocol", "usd", "change_7d", "change_30d", "date_key"],
         "order_by_cols": [dump(["usd", False])], "row_limit": 200, "page_length": 15,
         "table_timestamp_format": "%d.%m.%Y",
         "column_config": {
-            "usd": {"d3NumberFormat": "$,.3~s"},
+            "usd": {"d3NumberFormat": "$,.0f"},
             "change_7d": {"d3NumberFormat": "+.1%"},
             "change_30d": {"d3NumberFormat": "+.1%"},
         },
@@ -227,15 +222,15 @@ def provision(publish):
         },
     ]
     position = layout([
-        [(total, 7, 17, total_title), (coverage, 5, 17, coverage_title)],
+        [(total, 7, 18, total_title), (coverage, 5, 18, coverage_title)],
         [(trend, 12, 35, trend_title)],
-        [(ranking, 12, 51, ranking_title)],
+        [(ranking, 12, 78, ranking_title)],
     ])
     client.call(f"dashboard/{dash}", {
         "position_json": dump(position), "theme_id": theme, "css": DASHBOARD_CSS,
         "json_metadata": dump({
             "native_filter_configuration": filters, "filter_bar_orientation": "HORIZONTAL",
-            "show_native_filters": True, "cross_filters_enabled": False,
+            "show_native_filters": True, "cross_filters_enabled": False, "label_colors": {"USD": "#08786c"},
         }),
         "published": publish,
     }, method="PUT")
